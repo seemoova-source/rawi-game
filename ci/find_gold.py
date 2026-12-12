@@ -50,27 +50,31 @@ def blobs(path, step=2, min_area=200):
     return out, w, h
 
 
-def pill(b, min_area, max_area):
+def pill(b, w, min_area, max_area, min_frac, max_frac):
+    """A gold pill: wide relative to its height, and not spanning the whole row."""
     if not (min_area <= b['area'] <= max_area):
         return False
     if b['bh'] <= 0:
         return False
     ratio = b['bw'] / b['bh']
-    return 1.5 <= ratio <= 8.0
+    frac = b['bw'] / float(w)
+    return 1.3 <= ratio <= 8.0 and min_frac <= frac <= max_frac
 
 
 def main():
     path, mode = sys.argv[1], sys.argv[2]
     bs, w, h = blobs(path)
     if mode == 'open':
-        cand = [b for b in bs if pill(b, 500, 9000)]
+        cand = [b for b in bs if pill(b, w, 500, 40000, 0.05, 0.22)]
         cand.sort(key=lambda b: -b['cx'])
         if not cand:
             print('ERR no open button', file=sys.stderr)
             sys.exit(2)
         print(cand[0]['cx'], cand[0]['cy'])
     else:
-        cand = [b for b in bs if pill(b, 250, 5000) and b['cx'] > w * 0.4]
+        cand = [b for b in bs
+                if pill(b, w, 200, 9000, 0.015, 0.09)
+                and b['cx'] > w * 0.45 and 0.08 * h < b['cy'] < 0.6 * h]
         cand.sort(key=lambda b: (b['cy'], -b['cx']))
         if not cand:
             print('ERR no badge', file=sys.stderr)

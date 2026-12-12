@@ -35,12 +35,15 @@ adb exec-out screencap -p > shots/android_3_stage.png
 # fight: the three HUD buttons, then attack + skill from the keyboard
 WM=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
 BW=${WM%x*}; BH=${WM#*x}
-BY=$((BH - 56))
-adb shell input tap $((BW / 2 - 88)) $BY
+DENS=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | head -1)
+SP=$(( 88 * DENS / 160 ))
+BY=$(( BH * 897 / 1000 ))
+echo "density $DENS spacing $SP button row y $BY"
+adb shell input tap $((BW / 2 - SP)) $BY
 sleep 1
 adb shell input tap $((BW / 2)) $BY
 sleep 1
-adb shell input tap $((BW / 2 + 88)) $BY
+adb shell input tap $((BW / 2 + SP)) $BY
 sleep 2
 adb exec-out screencap -p > shots/android_4_fight.png
 
