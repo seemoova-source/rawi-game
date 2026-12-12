@@ -6,12 +6,18 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.util.Log;
+import android.webkit.ConsoleMessage;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
 
+    private static final String TAG = "RAWIWEB";
     private WebView web;
 
     @Override
@@ -46,7 +52,37 @@ public class MainActivity extends Activity {
             s.setAllowUniversalAccessFromFileURLs(true);
         }
 
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                Log.i(TAG, "onPageFinished " + url);
+                view.evaluateJavascript(
+                        "(function(){try{return JSON.stringify({title:document.title," +
+                        "cards:document.querySelectorAll('.card').length," +
+                        "openBtns:document.querySelectorAll('.card .openb').length," +
+                        "screens:document.querySelectorAll('.scr').length," +
+                        "bodyH:document.body?document.body.scrollHeight:0," +
+                        "ua:navigator.userAgent});}catch(e){return 'probe-error:'+e;}})()",
+                        value -> Log.i(TAG, "probe " + value));
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                Log.e(TAG, "onReceivedError " + req.getUrl() + " :: " + err.getDescription());
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                Log.i(TAG, "console " + m.messageLevel() + " " + m.message() + " @" + m.lineNumber());
+                return true;
+            }
+        });
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
 
         setContentView(web, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

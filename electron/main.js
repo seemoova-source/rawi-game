@@ -2,9 +2,14 @@ const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
 
 function createWindow() {
+  let w = 1280, h = 720;
+  const size = process.env.RAWIVALLEY_WINDOW || '';
+  const m = size.match(/^(\d{3,4})x(\d{3,4})$/);
+  if (m) { w = parseInt(m[1], 10); h = parseInt(m[2], 10); }
+
   const win = new BrowserWindow({
-    width: 1280,
-    height: 720,
+    width: w,
+    height: h,
     useContentSize: true,
     minWidth: 900,
     minHeight: 520,

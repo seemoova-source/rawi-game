@@ -38,6 +38,8 @@ jobs:
 
       - name: Smoke test in the app + screenshots
         shell: pwsh
+        env:
+          RAWIVALLEY_WINDOW: '1000x620'
         run: pwsh -NoProfile -File ci/windows-smoke.ps1
 
       - uses: actions/upload-artifact@v4
@@ -90,20 +92,49 @@ jobs:
             set -x
             mkdir -p shots
             adb install -r android/out/Rawi-Valley-1.0.0-android.apk
+            adb logcat -c || true
+            adb shell am start -n com.seemoova.rawi.valley/.MainActivity
+            sleep 40
+            adb exec-out screencap -p > shots/android_1_shelf_portrait.png
+            adb shell wm size
+            adb shell wm density
+            echo "--- portrait gold buttons ---"
+            python3 ci/find_gold.py shots/android_1_shelf_portrait.png open || true
+
+            # rotate to landscape, the way the game is meant to be played
             adb shell settings put system accelerometer_rotation 0
             adb shell settings put system user_rotation 1
-            adb shell am start -n com.seemoova.rawi.valley/.MainActivity
-            sleep 25
-            adb exec-out screencap -p > shots/android_1_shelf.png
-            adb shell wm size
-            adb shell input tap 2043 830
-            sleep 4
-            adb exec-out screencap -p > shots/android_2_after_book.png
-            adb shell input tap 2090 345
-            sleep 6
-            adb exec-out screencap -p > shots/android_3_stage.png
+            adb emu rotate || true
             sleep 8
-            adb exec-out screencap -p > shots/android_4_stage_later.png
+            adb exec-out screencap -p > shots/android_2_shelf_landscape.png
+            adb shell wm size
+
+            XY=$(python3 ci/find_gold.py shots/android_2_shelf_landscape.png open)
+            echo "open button at: $XY"
+            adb shell input tap $XY
+            sleep 5
+            adb exec-out screencap -p > shots/android_3_chapters.png
+
+            XY2=$(python3 ci/find_gold.py shots/android_3_chapters.png badge)
+            echo "start badge at: $XY2"
+            adb shell input tap $XY2
+            sleep 5
+            adb exec-out screencap -p > shots/android_4_stage.png
+
+            # fight: attack, skill, then summon (space / E / HUD)
+            adb shell input keyevent 62
+            sleep 1
+            adb shell input keyevent 62
+            sleep 1
+            adb shell input keyevent 33
+            sleep 2
+            adb exec-out screencap -p > shots/android_5_fight.png
+            sleep 4
+            adb exec-out screencap -p > shots/android_6_fight_later.png
+
+            echo "--- webview log ---"
+            adb logcat -d -s RAWIWEB:V chromium:V | tail -60 || true
+            echo "--- resumed activity ---"
             adb shell dumpsys activity activities | grep -i "mResumedActivity" | head -3
 
       - uses: actions/upload-artifact@v4
@@ -111,6 +142,6 @@ jobs:
         with:
           name: android-apk
           path: |
-            android/out/*.apk
+            android/out/Rawi-Valley-*.apk
             shots/*.png
           if-no-files-found: warn

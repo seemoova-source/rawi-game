@@ -13,6 +13,7 @@ public class WinApi {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, int e);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref Pnt p);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, ref Pnt p);
   public static void Click(IntPtr h, int x, int y) {
     Pnt p = new Pnt(); p.X = x; p.Y = y;
     ClientToScreen(h, ref p);
@@ -22,6 +23,12 @@ public class WinApi {
     System.Threading.Thread.Sleep(140);
     mouse_event(0x0004, 0, 0, 0, 0);
   }
+  public static void Key(ushort code) {
+    keybd_event((byte)code, 0, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(60);
+    keybd_event((byte)code, 0, 2, UIntPtr.Zero);
+  }
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 }
 "@
 
@@ -36,58 +43,58 @@ function Save-Shot([string]$name) {
   $path = Join-Path $repo ("shots/" + $name)
   $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
   $g.Dispose(); $bmp.Dispose()
-  Write-Host "saved $path ($([math]::Round((Get-Item $path).Length/1KB)) KB)"
+  Write-Host "saved $name"
 }
 
 $exe = Get-ChildItem electron/dist/*.exe | Select-Object -First 1
 if (-not $exe) { throw 'no exe produced' }
-Write-Host "EXE: $($exe.Name)  $([math]::Round($exe.Length/1MB,1)) MB  $($exe.FullName)"
+Write-Host "EXE: $($exe.Name)  $([math]::Round($exe.Length/1MB,1)) MB"
+Write-Host "window size env: $env:RAWIVALLEY_WINDOW"
 
-$launcher = Start-Process -FilePath $exe.FullName -PassThru
-Write-Host "launcher pid $($launcher.Id)"
+Start-Process -FilePath $exe.FullName | Out-Null
 
-$deadline = (Get-Date).AddSeconds(120)
+$deadline = (Get-Date).AddSeconds(150)
 $proc = $null
 while ((Get-Date) -lt $deadline) {
   Start-Sleep -Seconds 3
   $proc = Get-Process -Name RawiValley -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
   if ($proc) { break }
 }
-if (-not $proc) {
-  Write-Host '=== processes ==='
-  Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object Name, Id, MainWindowTitle | Format-Table -AutoSize
-  Save-Shot 'windows_0_no_window.png'
-  throw 'app window did not appear'
-}
+if (-not $proc) { throw 'app window did not appear' }
 
 $h = $proc.MainWindowHandle
-Write-Host "app window: $($proc.ProcessName) pid=$($proc.Id) title='$($proc.MainWindowTitle)' handle=$h"
+$c = New-Object Pnt
+[WinApi]::GetClientRect($h, [ref]$c) | Out-Null
+Write-Host "client area: $($c.X)x$($c.Y)  title='$($proc.MainWindowTitle)'"
 
 [WinApi]::ShowWindow($h, 9) | Out-Null
 [WinApi]::SetForegroundWindow($h) | Out-Null
 Start-Sleep -Seconds 12
 Save-Shot 'windows_1_shelf.png'
 
-# click the "افتح" button of a book card (fractions of the 1280x720 client area)
-[WinApi]::Click($h, 1117, 554)
+# book card "افتح" (rightmost playable book) and chapter 1 "ابدأ" badge,
+# calibrated for a 1000x620 client area
+[WinApi]::Click($h, 844, 482)
 Start-Sleep -Seconds 4
-Save-Shot 'windows_2_after_book.png'
+Save-Shot 'windows_2_chapters.png'
 
-# click the "ابدأ" badge on chapter 1
-[WinApi]::Click($h, 1143, 230)
-Start-Sleep -Seconds 6
+[WinApi]::Click($h, 857, 171)
+Start-Sleep -Seconds 3
 Save-Shot 'windows_3_stage.png'
 
-Start-Sleep -Seconds 10
-Save-Shot 'windows_4_stage_later.png'
+# HUD buttons: ضربة / مهارة / استدعاء
+[WinApi]::Click($h, 413, 556)
+Start-Sleep -Milliseconds 700
+[WinApi]::Click($h, 501, 556)
+Start-Sleep -Milliseconds 700
+[WinApi]::Click($h, 589, 556)
+Start-Sleep -Seconds 2
+Save-Shot 'windows_4_fight.png'
 
-# exercise the three HUD buttons: ضربة / مهارة / استدعاء
-[WinApi]::Click($h, 551, 662)
+# keyboard controls: space = attack, E = skill
+1..4 | ForEach-Object { [WinApi]::Key(0x20); Start-Sleep -Milliseconds 400 }
+[WinApi]::Key(0x45)
 Start-Sleep -Seconds 2
-[WinApi]::Click($h, 639, 662)
-Start-Sleep -Seconds 2
-[WinApi]::Click($h, 727, 662)
-Start-Sleep -Seconds 2
-Save-Shot 'windows_5_buttons.png'
+Save-Shot 'windows_5_fight_later.png'
 
 Write-Host 'smoke test done'
