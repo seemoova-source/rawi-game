@@ -11,7 +11,7 @@ adb shell dumpsys webviewupdate | grep -E "Current WebView package" | head -2 ||
 # launch; turn it off in the test device so the screenshots show the app itself.
 adb shell settings put secure immersive_mode_confirmations confirmed || true
 
-adb install -r android/out/Rawi-Valley-1.0.2-android.apk
+adb install -r android/out/Harb-Al-Riwayat-1.0.3-android.apk
 adb logcat -c || true
 
 adb shell am start -n com.seemoova.rawi.valley/.MainActivity

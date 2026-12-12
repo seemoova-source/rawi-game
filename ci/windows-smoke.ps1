@@ -100,7 +100,7 @@ function Start-App {
   $deadline = (Get-Date).AddSeconds(150)
   while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 3
-    $p = Get-Process -Name RawiValley -ErrorAction SilentlyContinue |
+    $p = Get-Process -Name HarbAlRiwayat -ErrorAction SilentlyContinue |
       Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     if ($p) {
       $h = [WinApi]::FindWindow([uint32]$p.Id, 600, 300)
@@ -111,7 +111,7 @@ function Start-App {
 }
 
 function Stop-App {
-  Get-Process -Name RawiValley -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Get-Process -Name HarbAlRiwayat -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 3
 }
 

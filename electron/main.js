@@ -32,7 +32,7 @@ function createWindow() {
     minHeight: 360,
     center: true,
     backgroundColor: '#07060b',
-    title: 'الراوي · وادي السراج',
+    title: 'حرب الروايات',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'icon.ico'),
     show: false,

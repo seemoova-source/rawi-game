@@ -101,6 +101,6 @@ jobs:
         with:
           name: android-apk
           path: |
-            android/out/Rawi-Valley-*.apk
+            android/out/Harb-Al-Riwayat-*.apk
             shots/*.png
           if-no-files-found: warn

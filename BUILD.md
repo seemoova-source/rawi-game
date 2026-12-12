@@ -1,6 +1,8 @@
-# البناء — وادي السراج (أندرويد + ويندوز)
+# البناء — حرب الروايات (أندرويد + ويندوز)
 
 المستودع: https://github.com/seemoova-source/rawi-game (public)
+
+> ملاحظة: `game/index.html` هنا هو ملف درايف `الراوي.html` بعد تغيير اسم اللعبة إلى «حرب الروايات» (العنوان + شريط الرف). لو الملف الأصلي على درايف اتحدث، لازم يتطبق نفس تغيير الاسم عليه تاني.
 
 ## المصدر
 
@@ -25,7 +27,7 @@ export ANDROID_HOME=/path/to/android-sdk     # build-tools + platforms
 export KEYSTORE_PATH=/path/to/rawi.jks
 export KS_PASS=...        # كلمة سر المفتاح
 export KS_ALIAS=rawi
-bash android/build_apk.sh                     # الناتج: android/out/Rawi-Valley-<ver>-android.apk
+bash android/build_apk.sh                     # الناتج: android/out/Harb-Al-Riwayat-<ver>-android.apk
 ```
 المفتاح (keystore) لازم يفضل هو نفسه في كل تحديث، وإلا أندرويد هيرفض التحديث فوق النسخة المثبتة.
 نسخة احتياطية منه في المستودع الخاص `seemoova-source/siraj-backup`، ونفس الملف موجود في أسرار المستودع:
@@ -36,7 +38,7 @@ bash android/build_apk.sh                     # الناتج: android/out/Rawi-V
 cd electron
 npm install
 npx electron-builder --win portable --x64 --publish never
-# الناتج: electron/dist/Rawi-Valley-<ver>-win-x64.exe
+# الناتج: electron/dist/Harb-Al-Riwayat-<ver>-win-x64.exe
 ```
 النافذة بتظبط نفسها: 90% من مساحة الشاشة، 16:9، أقصى 1280×720، أدنى 640×360، في النص.
 `RAWIVALLEY_WINDOW=800x450` بيجبر مقاس معين (لاختبار).
