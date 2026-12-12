@@ -11,8 +11,10 @@ OUT="$ROOT/out"
 : "${KS_PASS:?KS_PASS must be set}"
 KS_ALIAS="${KS_ALIAS:-rawi}"
 
-BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-PLATFORM="$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)/android.jar"
+BT="$(ls -d "$ANDROID_HOME"/build-tools/* | grep -E '/[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)"
+PLATFORM_DIR="$(ls -d "$ANDROID_HOME"/platforms/android-* | grep -E '/android-[0-9]+$' | sort -V | tail -1)"
+PLATFORM="$PLATFORM_DIR/android.jar"
+if [ -z "$BT" ] || [ ! -f "$PLATFORM" ]; then echo 'SDK build-tools/platform not found' >&2; exit 1; fi
 echo "build-tools: $BT"
 echo "platform:    $PLATFORM"
 
@@ -35,8 +37,8 @@ echo "asset size: $(stat -c%s "$ROOT/assets/index.html") bytes"
   --version-name 1.0.0 \
   "$OUT/res.zip"
 
-javac -encoding UTF-8 -source 11 -target 11 \
-  -bootclasspath "$PLATFORM" -classpath "$PLATFORM" \
+javac -encoding UTF-8 -source 11 -target 11 -nowarn \
+  -classpath "$PLATFORM" \
   -d "$ROOT/classes" \
   $(find "$ROOT/gen" "$APP/java" -name '*.java')
 
