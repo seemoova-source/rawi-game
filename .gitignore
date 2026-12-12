@@ -8,3 +8,18 @@ android/dexout/
 android/assets/
 shots/
 *.jks
+
+# never commit secrets (see ci/secret-scan.sh)
+*password*
+*secret*
+*.env
+.env*
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+
+!ci/secret-scan.sh
