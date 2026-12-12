@@ -15,6 +15,28 @@ public class WinApi {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, int e);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref Pnt p);
   [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out Rect p);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr extra);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern int GetWindowTextW(IntPtr h, System.Text.StringBuilder s, int max);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect p);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  public delegate bool EnumProc(IntPtr h, IntPtr extra);
+  public static IntPtr FindWindow(uint pid, int minWidth, int minHeight) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, extra) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p != pid || !IsWindowVisible(h)) return true;
+      Rect r; GetWindowRect(h, out r);
+      if ((r.right - r.left) >= minWidth && (r.bottom - r.top) >= minHeight) { found = h; return false; }
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
+  public static string Title(IntPtr h) {
+    var sb = new System.Text.StringBuilder(512);
+    GetWindowTextW(h, sb, 512);
+    return sb.ToString();
+  }
   public static string ClientSize(IntPtr h) {
     Rect p; GetClientRect(h, out p);
     return (p.right - p.left) + "x" + (p.bottom - p.top);
@@ -67,8 +89,12 @@ while ((Get-Date) -lt $deadline) {
 }
 if (-not $proc) { throw 'app window did not appear' }
 
-$h = $proc.MainWindowHandle
-Write-Host "client area: $([WinApi]::ClientSize($h))  title='$($proc.MainWindowTitle)'"
+$h = [WinApi]::FindWindow([uint32]$proc.Id, 800, 400)
+if ($h -eq [IntPtr]::Zero) {
+  Get-Process -Name RawiValley | Select-Object Id, MainWindowHandle, MainWindowTitle | Format-Table -AutoSize
+  throw 'main app window not found'
+}
+Write-Host "client area: $([WinApi]::ClientSize($h))  title='$([WinApi]::Title($h))'  pid=$($proc.Id)"
 
 [WinApi]::ShowWindow($h, 9) | Out-Null
 [WinApi]::SetForegroundWindow($h) | Out-Null
