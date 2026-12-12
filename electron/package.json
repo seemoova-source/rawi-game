@@ -1,6 +1,6 @@
 {
   "name": "rawi-valley",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "الراوي · وادي السراج",
   "main": "main.js",
   "author": "Hamdy Khaled",
@@ -12,14 +12,31 @@
   "build": {
     "appId": "com.seemoova.rawi.valley",
     "productName": "RawiValley",
-    "directories": { "output": "dist", "buildResources": "." },
-    "files": ["main.js", "game/**/*", "icon.ico"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "."
+    },
+    "files": [
+      "main.js",
+      "game/**/*",
+      "icon.ico"
+    ],
     "asar": true,
     "win": {
-      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "icon.ico",
       "artifactName": "Rawi-Valley-${version}-win-x64.${ext}"
     },
-    "portable": { "artifactName": "Rawi-Valley-${version}-win-x64.${ext}", "requestExecutionLevel": "user" }
+    "portable": {
+      "artifactName": "Rawi-Valley-${version}-win-x64.${ext}",
+      "requestExecutionLevel": "user"
+    }
   }
 }

@@ -27,6 +27,9 @@ jobs:
         working-directory: electron
         run: npm install --no-audit --no-fund
 
+      - name: Python imaging for the click calibration
+        run: python -m pip install --quiet --disable-pip-version-check pillow
+
       - name: Build portable exe
         working-directory: electron
         run: npx electron-builder --win portable --x64 --publish never

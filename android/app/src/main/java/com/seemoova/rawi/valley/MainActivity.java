@@ -55,6 +55,16 @@ public class MainActivity extends Activity {
                 s.setUseWideViewPort(false);
                 s.setLoadWithOverviewMode(true);
                 break;
+            case 4:
+                s.setUseWideViewPort(true);
+                s.setLoadWithOverviewMode(true);
+                web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                break;
+            case 5:
+                s.setUseWideViewPort(true);
+                s.setLoadWithOverviewMode(true);
+                s.setInitialScale(Math.round(getResources().getDisplayMetrics().density * 100));
+                break;
             default:
                 s.setLoadWithOverviewMode(true);
                 s.setUseWideViewPort(true);

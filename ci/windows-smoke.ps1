@@ -21,6 +21,7 @@ public class WinApi {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect p);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   public delegate bool EnumProc(IntPtr h, IntPtr extra);
+
   public static IntPtr FindWindow(uint pid, int minWidth, int minHeight) {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, extra) => {
@@ -32,14 +33,14 @@ public class WinApi {
     }, IntPtr.Zero);
     return found;
   }
-  public static string Title(IntPtr h) {
-    var sb = new System.Text.StringBuilder(512);
-    GetWindowTextW(h, sb, 512);
-    return sb.ToString();
-  }
   public static string ClientSize(IntPtr h) {
     Rect p; GetClientRect(h, out p);
     return (p.right - p.left) + "x" + (p.bottom - p.top);
+  }
+  public static string ClientOrigin(IntPtr h) {
+    Pnt p = new Pnt(); p.X = 0; p.Y = 0;
+    ClientToScreen(h, ref p);
+    return p.X + "," + p.Y;
   }
   public static void Click(IntPtr h, int x, int y) {
     Pnt p = new Pnt(); p.X = x; p.Y = y;
@@ -61,69 +62,109 @@ public class WinApi {
 
 $repo = (Get-Location).Path
 New-Item -ItemType Directory -Force (Join-Path $repo 'shots') | Out-Null
+$exe = (Get-ChildItem electron/dist/*.exe | Select-Object -First 1).FullName
+Write-Host "EXE: $(Split-Path $exe -Leaf)  $([math]::Round((Get-Item $exe).Length/1MB,1)) MB"
 
-function Save-Shot([string]$name) {
-  $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
-  $bmp = New-Object System.Drawing.Bitmap $vs.Width, $vs.Height
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.CopyFromScreen($vs.Location, [System.Drawing.Point]::Empty, $bmp.Size)
+function Desktop {
+  return [System.Windows.Forms.SystemInformation]::VirtualScreen
+}
+
+function Save-WindowShot([IntPtr]$h, [string]$name) {
+  # capture the desktop, then keep only the app's client area so nothing else shows up
+  $origin = [WinApi]::ClientOrigin($h).Split(',')
+  $size = [WinApi]::ClientSize($h).Split('x')
+  $ox = [int]$origin[0]; $oy = [int]$origin[1]
+  $cw = [int]$size[0]; $chh = [int]$size[1]
+  $screen = Desktop
+  $full = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+  $g = [System.Drawing.Graphics]::FromImage($full)
+  $g.CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $full.Size)
+  $g.Dispose()
+  $rect = New-Object System.Drawing.Rectangle $ox, $oy, $cw, $chh
+  $crop = $full.Clone($rect, $full.PixelFormat)
   $path = Join-Path $repo ("shots/" + $name)
-  $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-  $g.Dispose(); $bmp.Dispose()
-  Write-Host "saved $name"
+  $crop.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+  $crop.Dispose(); $full.Dispose()
+  Write-Host "saved $name  client ${cw}x${chh}"
+  return $path
 }
 
-$exe = Get-ChildItem electron/dist/*.exe | Select-Object -First 1
-if (-not $exe) { throw 'no exe produced' }
-Write-Host "EXE: $($exe.Name)  $([math]::Round($exe.Length/1MB,1)) MB"
-Write-Host "window size env: $env:RAWIVALLEY_WINDOW"
+function Start-App {
+  Start-Process -FilePath $exe | Out-Null
+  $deadline = (Get-Date).AddSeconds(150)
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Seconds 3
+    $p = Get-Process -Name RawiValley -ErrorAction SilentlyContinue |
+      Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    if ($p) {
+      $h = [WinApi]::FindWindow([uint32]$p.Id, 600, 300)
+      if ($h -ne [IntPtr]::Zero) { return @{ proc = $p; hwnd = $h } }
+    }
+  }
+  throw 'app window did not appear'
+}
 
-Start-Process -FilePath $exe.FullName | Out-Null
-
-$deadline = (Get-Date).AddSeconds(150)
-$proc = $null
-while ((Get-Date) -lt $deadline) {
+function Stop-App {
+  Get-Process -Name RawiValley -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 3
-  $proc = Get-Process -Name RawiValley -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-  if ($proc) { break }
 }
-if (-not $proc) { throw 'app window did not appear' }
 
-$h = [WinApi]::FindWindow([uint32]$proc.Id, 800, 400)
-if ($h -eq [IntPtr]::Zero) {
-  Get-Process -Name RawiValley | Select-Object Id, MainWindowHandle, MainWindowTitle | Format-Table -AutoSize
-  throw 'main app window not found'
+function Find-Gold([string]$png, [string]$mode) {
+  $out = python ci/find_gold.py $png $mode 2>&1
+  Write-Host "find_gold $mode -> $out"
+  $parts = ($out | Select-Object -Last 1).ToString().Trim().Split(' ')
+  if ($parts.Count -ne 2) { throw "could not locate the $mode button in $png" }
+  return @{ x = [int]$parts[0]; y = [int]$parts[1] }
 }
-Write-Host "client area: $([WinApi]::ClientSize($h))  title='$([WinApi]::Title($h))'  pid=$($proc.Id)"
 
-[WinApi]::ShowWindow($h, 9) | Out-Null
-[WinApi]::SetForegroundWindow($h) | Out-Null
-Start-Sleep -Seconds 12
-Save-Shot 'windows_1_shelf.png'
+function Run-Flow([string]$label) {
+  $app = Start-App
+  $h = $app.hwnd
+  [WinApi]::ShowWindow($h, 9) | Out-Null
+  [WinApi]::SetForegroundWindow($h) | Out-Null
+  Start-Sleep -Seconds 12
+  $size = [WinApi]::ClientSize($h).Split('x')
+  $w = [int]$size[0]; $hh = [int]$size[1]
+  Write-Host "[$label] window client: ${w}x${hh}"
 
-# book card "افتح" (rightmost playable book) and chapter 1 "ابدأ" badge,
-# calibrated for a 1000x620 client area
-[WinApi]::Click($h, 844, 482)
-Start-Sleep -Seconds 4
-Save-Shot 'windows_2_chapters.png'
+  $p1 = Save-WindowShot $h "${label}_1_shelf.png"
 
-[WinApi]::Click($h, 857, 171)
-Start-Sleep -Seconds 3
-Save-Shot 'windows_3_stage.png'
+  $open = Find-Gold $p1 'open'
+  [WinApi]::Click($h, $open.x, $open.y)
+  Start-Sleep -Seconds 4
+  $p2 = Save-WindowShot $h "${label}_2_chapters.png"
 
-# HUD buttons: ضربة / مهارة / استدعاء
-[WinApi]::Click($h, 413, 556)
-Start-Sleep -Milliseconds 700
-[WinApi]::Click($h, 501, 556)
-Start-Sleep -Milliseconds 700
-[WinApi]::Click($h, 589, 556)
-Start-Sleep -Seconds 2
-Save-Shot 'windows_4_fight.png'
+  $badge = Find-Gold $p2 'badge'
+  [WinApi]::Click($h, $badge.x, $badge.y)
+  Start-Sleep -Seconds 3
+  Save-WindowShot $h "${label}_3_stage.png" | Out-Null
 
-# keyboard controls: space = attack, E = skill
-1..4 | ForEach-Object { [WinApi]::Key(0x20); Start-Sleep -Milliseconds 400 }
-[WinApi]::Key(0x45)
-Start-Sleep -Seconds 2
-Save-Shot 'windows_5_fight_later.png'
+  # the three HUD buttons are a centred row: ضربة / مهارة / استدعاء
+  $by = $hh - 56
+  [WinApi]::Click($h, [int]($w / 2) - 88, $by)
+  Start-Sleep -Milliseconds 800
+  [WinApi]::Click($h, [int]($w / 2), $by)
+  Start-Sleep -Milliseconds 800
+  [WinApi]::Click($h, [int]($w / 2) + 88, $by)
+  Start-Sleep -Seconds 2
+  Save-WindowShot $h "${label}_4_fight.png" | Out-Null
+
+  1..4 | ForEach-Object { [WinApi]::Key(0x20); Start-Sleep -Milliseconds 350 }
+  [WinApi]::Key(0x45)
+  Start-Sleep -Seconds 2
+  Save-WindowShot $h "${label}_5_fight_later.png" | Out-Null
+
+  Stop-App
+}
+
+# 1) default: the app sizes itself to this screen
+$env:RAWIVALLEY_WINDOW = ''
+$screen = Desktop
+Write-Host "desktop: $($screen.Width)x$($screen.Height)"
+Run-Flow 'win_autofit'
+
+# 2) a deliberately small window, to prove nothing is clipped or overflows
+$env:RAWIVALLEY_WINDOW = '800x450'
+Run-Flow 'win_small'
 
 Write-Host 'smoke test done'

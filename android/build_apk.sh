@@ -33,8 +33,8 @@ echo "asset size: $(stat -c%s "$ROOT/assets/index.html") bytes"
   --java "$ROOT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 1 \
-  --version-name 1.0.0 \
+  --version-code 2 \
+  --version-name 1.0.1 \
   "$OUT/res.zip"
 
 javac -encoding UTF-8 -source 11 -target 11 -nowarn \
@@ -50,9 +50,9 @@ javac -encoding UTF-8 -source 11 -target 11 -nowarn \
 "$BT/zipalign" -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign \
   --ks "$KEYSTORE_PATH" --ks-pass "pass:$KS_PASS" --ks-key-alias "$KS_ALIAS" --key-pass "pass:$KS_PASS" \
-  --out "$OUT/Rawi-Valley-1.0.0-android.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --print-certs "$OUT/Rawi-Valley-1.0.0-android.apk"
+  --out "$OUT/Rawi-Valley-1.0.1-android.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --print-certs "$OUT/Rawi-Valley-1.0.1-android.apk"
 
-"$BT/aapt2" dump badging "$OUT/Rawi-Valley-1.0.0-android.apk" | head -8
-unzip -l "$OUT/Rawi-Valley-1.0.0-android.apk" | grep -E "index.html|classes.dex|AndroidManifest" || true
-echo "APK bytes: $(stat -c%s "$OUT/Rawi-Valley-1.0.0-android.apk")"
+"$BT/aapt2" dump badging "$OUT/Rawi-Valley-1.0.1-android.apk" | head -8
+unzip -l "$OUT/Rawi-Valley-1.0.1-android.apk" | grep -E "index.html|classes.dex|AndroidManifest" || true
+echo "APK bytes: $(stat -c%s "$OUT/Rawi-Valley-1.0.1-android.apk")"

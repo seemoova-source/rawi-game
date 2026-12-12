@@ -1,19 +1,37 @@
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, screen } = require('electron');
 const path = require('path');
 
+function pickSize() {
+  const override = process.env.RAWIVALLEY_WINDOW || '';
+  const m = override.match(/^(\d{3,4})x(\d{3,4})$/);
+  if (m) return { width: parseInt(m[1], 10), height: parseInt(m[2], 10) };
+
+  // fit the screen: 90% of the work area, capped at 1280x720, kept at 16:9
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const maxW = Math.min(1280, Math.round(area.width * 0.9));
+  const maxH = Math.min(720, Math.round(area.height * 0.9));
+  let w = maxW;
+  let h = Math.round(w * 9 / 16);
+  if (h > maxH) {
+    h = maxH;
+    w = Math.round(h * 16 / 9);
+  }
+  w = Math.max(640, Math.min(w, area.width - 20));
+  h = Math.max(360, Math.min(h, area.height - 20));
+  return { width: w, height: h };
+}
+
 function createWindow() {
-  let w = 1280, h = 720;
-  const size = process.env.RAWIVALLEY_WINDOW || '';
-  const m = size.match(/^(\d{3,4})x(\d{3,4})$/);
-  if (m) { w = parseInt(m[1], 10); h = parseInt(m[2], 10); }
+  const size = pickSize();
 
   const win = new BrowserWindow({
-    width: w,
-    height: h,
+    width: size.width,
+    height: size.height,
     useContentSize: true,
-    minWidth: 900,
-    minHeight: 520,
-    backgroundColor: '#0a0910',
+    minWidth: 640,
+    minHeight: 360,
+    center: true,
+    backgroundColor: '#07060b',
     title: 'الراوي · وادي السراج',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'icon.ico'),
@@ -24,9 +42,14 @@ function createWindow() {
       backgroundThrottling: false
     }
   });
+
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'game', 'index.html'));
-  win.once('ready-to-show', () => { win.show(); win.focus(); });
+  win.once('ready-to-show', () => {
+    win.show();
+    win.focus();
+  });
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) shell.openExternal(url);
     return { action: 'deny' };

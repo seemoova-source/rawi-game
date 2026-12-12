@@ -4,10 +4,10 @@ set -x
 
 mkdir -p shots
 
-adb install -r android/out/Rawi-Valley-1.0.0-android.apk
+adb install -r android/out/Rawi-Valley-1.0.1-android.apk
 adb logcat -c || true
 
-for M in 0 1 2 3 4; do
+for M in 0 4 5; do
   adb shell am force-stop com.seemoova.rawi.valley
   adb shell am start -n com.seemoova.rawi.valley/.MainActivity --ei mode "$M"
   sleep 20
