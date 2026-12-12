@@ -53,6 +53,17 @@ adb shell input keyevent 33
 sleep 3
 adb exec-out screencap -p > shots/android_5_fight_later.png
 
+# the game is meant to be played in landscape: rotate and capture the same stage
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+adb emu rotate || true
+sleep 6
+adb exec-out screencap -p > shots/android_6_landscape_stage.png
+python3 ci/measure.py shots/android_6_landscape_stage.png || true
+adb shell input tap $((BW / 2)) $BY || true
+sleep 2
+adb exec-out screencap -p > shots/android_7_landscape_fight.png || true
+
 echo "--- webview log ---"
 adb logcat -d -s RAWIWEB:V | grep -E "view size|probe|console" | tail -20 || true
 echo "--- resumed activity ---"
