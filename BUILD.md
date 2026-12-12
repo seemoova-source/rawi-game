@@ -1,0 +1,53 @@
+# البناء — وادي السراج (أندرويد + ويندوز)
+
+المستودع: https://github.com/seemoova-source/rawi-game (public)
+
+## المصدر
+
+`game/index.html` — ملف اللعبة الواحد (كل الصور والأصوات مدمجة، صفر طلبات شبكة).
+هو نفسه الملف المعتمد من درايف: `الراوي.html`، id `1AKLsMM_Rwf7KFv-FsZe5QHMd3iaQ04Ey`، 8,867,387 بايت.
+لو اللعبة اتحدثت: استبدل `game/index.html` فقط وأعد البناء.
+
+## البناء التلقائي (المستخدم فعليًا)
+
+كل push على `main` يشغّل `.github/workflows/build.yml`:
+
+- **windows-latest**: `npm install` داخل `electron/` ثم `npx electron-builder --win portable --x64` → ملف exe واحد portable.
+  بعدها `ci/windows-smoke.ps1` يشغّل الـexe فعليًا، يضغط على الغلاف ثم «ابدأ»، يجرّب التلات أزرار و Space/E، ويأخذ سكرين شوتس مقصوصة على مساحة التطبيق (مرة بمقاس الشاشة التلقائي، ومرة بنافذة 800×450).
+- **ubuntu-latest**: `android/build_apk.sh` (aapt2 + javac + d8 + zipalign + apksigner، بدون Gradle)، ثم إيموليتور **API 34** (WebView 113) يشغّل التطبيق ويكمّل الرف → الفصول → اللعب، ويأخذ سكرين شوتس.
+  تحديد مكان أزرار اللعبة آليًا عبر `ci/find_gold.py` (يدوّر على الأزرار الدهبية بشكل حبّة الدوا).
+
+## البناء اليدوي
+
+### أندرويد
+```bash
+export ANDROID_HOME=/path/to/android-sdk     # build-tools + platforms
+export KEYSTORE_PATH=/path/to/rawi.jks
+export KS_PASS=...        # كلمة سر المفتاح
+export KS_ALIAS=rawi
+bash android/build_apk.sh                     # الناتج: android/out/Rawi-Valley-<ver>-android.apk
+```
+المفتاح (keystore) لازم يفضل هو نفسه في كل تحديث، وإلا أندرويد هيرفض التحديث فوق النسخة المثبتة.
+نسخة احتياطية منه في المستودع الخاص `seemoova-source/siraj-backup`، ونفس الملف موجود في أسرار المستودع:
+`ANDROID_KEYSTORE_B64` (base64) و`ANDROID_KEYSTORE_PASS`.
+
+### ويندوز
+```bash
+cd electron
+npm install
+npx electron-builder --win portable --x64 --publish never
+# الناتج: electron/dist/Rawi-Valley-<ver>-win-x64.exe
+```
+النافذة بتظبط نفسها: 90% من مساحة الشاشة، 16:9، أقصى 1280×720، أدنى 640×360، في النص.
+`RAWIVALLEY_WINDOW=800x450` بيجبر مقاس معين (لاختبار).
+
+## ترقيم الإصدارات
+
+ارفع الرقم في تلات أماكن: `electron/package.json` (`version`)، و`android/app/src/main/AndroidManifest.xml` (`versionCode` +1 و`versionName`)، واسم ملف الـAPK في `android/build_apk.sh`.
+
+## فخاخ اتعلمناها
+
+- **لا تختبر أندرويد على صورة قديمة.** Chrome/WebView 83 مابيدعمش `aspect-ratio` ولا `gap` في flex، واللعبة بتستخدم الاتنين، فالرف بيطلع أعمدة رفيعة. استخدم API 34 (WebView 113+).
+- **مقاس WebView صفر**: لو الصفحة خلصت تحميل قبل ما النافذة تتقاس، ممكن الـWebView يطلع 0×0 (شاشة سودا). الكود بيعالجها: WebView جوه FrameLayout + إعادة تحميل مرة واحدة.
+- **سكرين شوتس**: اقتصها على مساحة التطبيق (client area) وإلا هتظهر حاجات سطح المكتب.
+- **التنبيه**: أول ملء شاشة على أندرويد 12+ بيظهر «Viewing full screen» مرة واحدة؛ في الاختبار بيتقفل بـ`adb shell settings put secure immersive_mode_confirmations confirmed`.
