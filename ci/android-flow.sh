@@ -4,16 +4,49 @@ set -x
 
 mkdir -p shots
 
+echo "--- webview provider ---"
+adb shell dumpsys webviewupdate | grep -E "Current WebView package|versionName" | head -5 || true
+adb shell pm list packages | grep -i webview || true
+
 adb install -r android/out/Rawi-Valley-1.0.1-android.apk
 adb logcat -c || true
 
-for M in 0 4 5; do
-  adb shell am force-stop com.seemoova.rawi.valley
-  adb shell am start -n com.seemoova.rawi.valley/.MainActivity --ei mode "$M"
-  sleep 20
-  adb exec-out screencap -p > "shots/android_mode_${M}.png"
-  python3 ci/measure.py "shots/android_mode_${M}.png" || true
-done
+adb shell am start -n com.seemoova.rawi.valley/.MainActivity
+sleep 35
+adb exec-out screencap -p > shots/android_1_shelf.png
+python3 ci/measure.py shots/android_1_shelf.png || true
+
+XY=$(python3 ci/find_gold.py shots/android_1_shelf.png open)
+echo "open button at: $XY"
+adb shell input tap $XY
+sleep 5
+adb exec-out screencap -p > shots/android_2_chapters.png
+
+XY2=$(python3 ci/find_gold.py shots/android_2_chapters.png badge)
+echo "start badge at: $XY2"
+adb shell input tap $XY2
+sleep 6
+adb exec-out screencap -p > shots/android_3_stage.png
+
+# fight: the three HUD buttons, then attack + skill from the keyboard
+WM=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
+BW=${WM%x*}; BH=${WM#*x}
+BY=$((BH - 56))
+adb shell input tap $((BW / 2 - 88)) $BY
+sleep 1
+adb shell input tap $((BW / 2)) $BY
+sleep 1
+adb shell input tap $((BW / 2 + 88)) $BY
+sleep 2
+adb exec-out screencap -p > shots/android_4_fight.png
+
+adb shell input keyevent 62
+sleep 1
+adb shell input keyevent 33
+sleep 3
+adb exec-out screencap -p > shots/android_5_fight_later.png
 
 echo "--- webview log ---"
-adb logcat -d -s RAWIWEB:V | grep -E "mode|view size|probe" | tail -40 || true
+adb logcat -d -s RAWIWEB:V | grep -E "view size|probe|console" | tail -20 || true
+echo "--- resumed activity ---"
+adb shell dumpsys activity activities | grep -i "mResumedActivity" | head -3 || true
