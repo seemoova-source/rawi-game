@@ -69,7 +69,13 @@ function Desktop {
   return [System.Windows.Forms.SystemInformation]::VirtualScreen
 }
 
+function ParkCursor([IntPtr]$h) {
+  [WinApi]::Click($h, 2, 2) | Out-Null
+  Start-Sleep -Milliseconds 400
+}
+
 function Save-WindowShot([IntPtr]$h, [string]$name) {
+  ParkCursor $h
   # capture the desktop, then keep only the app's client area so nothing else shows up
   $origin = [WinApi]::ClientOrigin($h).Split(',')
   $size = [WinApi]::ClientSize($h).Split('x')

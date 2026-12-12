@@ -54,6 +54,7 @@ function createWindow() {
   win.webContents.on('did-finish-load', () => {
     win.webContents.insertCSS(
       'html,body{overflow:hidden!important}' +
+      '*{scrollbar-width:none!important;-ms-overflow-style:none!important}' +
       '::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}'
     ).catch(() => {});
   });

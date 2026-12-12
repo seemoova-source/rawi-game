@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
                 view.evaluateJavascript(
                         "(function(){try{var s=document.createElement('style');" +
                         "s.textContent='html,body{overflow:hidden!important}" +
+                        "*{scrollbar-width:none!important;-ms-overflow-style:none!important}" +
                         "::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}';" +
                         "document.head.appendChild(s);}catch(e){}})()", null);
                 Log.i(TAG, "view size " + view.getWidth() + "x" + view.getHeight()
