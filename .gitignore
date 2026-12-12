@@ -1,0 +1,10 @@
+node_modules/
+electron/dist/
+electron/game/
+android/out/
+android/gen/
+android/classes/
+android/dexout/
+android/assets/
+shots/
+*.jks
