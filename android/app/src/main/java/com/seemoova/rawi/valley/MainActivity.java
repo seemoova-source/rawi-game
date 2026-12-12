@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.view.WindowManager;
 import android.util.Log;
 import android.webkit.ConsoleMessage;
@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
 
     private static final String TAG = "RAWIWEB";
     private WebView web;
+    private boolean reloadedForZeroSize = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +63,12 @@ public class MainActivity extends Activity {
                         "*{scrollbar-width:none!important;-ms-overflow-style:none!important}" +
                         "::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}';" +
                         "document.head.appendChild(s);}catch(e){}})()", null);
+                if (view.getWidth() == 0 && !reloadedForZeroSize) {
+                    // the page can finish loading before the window has been measured
+                    reloadedForZeroSize = true;
+                    Log.i(TAG, "zero-sized view after load, reloading once");
+                    view.postDelayed(() -> view.loadUrl("file:///android_asset/index.html"), 800);
+                }
                 Log.i(TAG, "view size " + view.getWidth() + "x" + view.getHeight()
                         + " scale=" + view.getScale() + " density=" + getResources().getDisplayMetrics().density);
                 view.evaluateJavascript(
@@ -95,8 +102,17 @@ public class MainActivity extends Activity {
             WebView.setWebContentsDebuggingEnabled(true);
         }
 
-        setContentView(web, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xff0a0910);
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        web.post(new Runnable() {
+            @Override
+            public void run() {
+                web.requestLayout();
+            }
+        });
 
         hideSystemUi();
 
