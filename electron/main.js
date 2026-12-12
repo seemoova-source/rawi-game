@@ -50,6 +50,14 @@ function createWindow() {
     win.focus();
   });
 
+  // the game is a fixed full-window canvas app: no scrollbars, no page overflow
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.insertCSS(
+      'html,body{overflow:hidden!important}' +
+      '::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}'
+    ).catch(() => {});
+  });
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) shell.openExternal(url);
     return { action: 'deny' };

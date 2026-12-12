@@ -56,6 +56,11 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 Log.i(TAG, "onPageFinished " + url);
+                view.evaluateJavascript(
+                        "(function(){try{var s=document.createElement('style');" +
+                        "s.textContent='html,body{overflow:hidden!important}" +
+                        "::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}';" +
+                        "document.head.appendChild(s);}catch(e){}})()", null);
                 Log.i(TAG, "view size " + view.getWidth() + "x" + view.getHeight()
                         + " scale=" + view.getScale() + " density=" + getResources().getDisplayMetrics().density);
                 view.evaluateJavascript(
