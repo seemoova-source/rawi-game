@@ -8,6 +8,10 @@ echo "--- webview provider ---"
 adb shell dumpsys webviewupdate | grep -E "Current WebView package|versionName" | head -5 || true
 adb shell pm list packages | grep -i webview || true
 
+# Android 12+ shows a one-time "Viewing full screen" overlay on the first immersive
+# launch; turn it off in the test device so the screenshots show the app itself.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
+
 adb install -r android/out/Rawi-Valley-1.0.1-android.apk
 adb logcat -c || true
 

@@ -1,15 +1,15 @@
-"""Find the gold UI buttons in a game screenshot and print 'x y' of the one to tap.
+"""Find a gold UI button in a game screenshot and print 'x y' of the one to tap.
 
 usage: find_gold.py <png> <open|badge>
 
-open  -> the "افتح" button of the rightmost playable book card
-badge -> the "ابدأ" badge of chapter 1 on the chapters screen
+open  -> the "افتح" pill of the first playable book card (rightmost)
+badge -> the "ابدأ" pill on the first chapter card (top, right side)
 """
 import sys
 from PIL import Image
 
 
-def blobs(path, step=2, min_area=120):
+def blobs(path, step=2, min_area=200):
     im = Image.open(path).convert('RGB')
     w, h = im.size
     px = im.load()
@@ -37,27 +37,40 @@ def blobs(path, step=2, min_area=120):
                     if q in ptset and q not in seen:
                         seen.add(q)
                         stack.append(q)
-        if len(comp) * step * step < min_area:
+        area = len(comp) * step * step
+        if area < min_area:
             continue
         xs = [c[0] for c in comp]
         ys = [c[1] for c in comp]
-        out.append({'n': len(comp) * step * step, 'cx': sum(xs) // len(xs), 'cy': sum(ys) // len(ys),
-                    'x0': min(xs), 'x1': max(xs), 'y0': min(ys), 'y1': max(ys)})
+        bw = max(xs) - min(xs)
+        bh = max(ys) - min(ys)
+        out.append({'area': area, 'cx': sum(xs) // len(xs), 'cy': sum(ys) // len(ys),
+                    'x0': min(xs), 'x1': max(xs), 'y0': min(ys), 'y1': max(ys),
+                    'bw': bw, 'bh': bh})
     return out, w, h
+
+
+def pill(b, min_area, max_area):
+    if not (min_area <= b['area'] <= max_area):
+        return False
+    if b['bh'] <= 0:
+        return False
+    ratio = b['bw'] / b['bh']
+    return 1.5 <= ratio <= 8.0
 
 
 def main():
     path, mode = sys.argv[1], sys.argv[2]
     bs, w, h = blobs(path)
     if mode == 'open':
-        cand = [b for b in bs if b['cy'] > h * 0.45 and b['n'] > 400]
+        cand = [b for b in bs if pill(b, 500, 9000)]
         cand.sort(key=lambda b: -b['cx'])
         if not cand:
             print('ERR no open button', file=sys.stderr)
             sys.exit(2)
         print(cand[0]['cx'], cand[0]['cy'])
     else:
-        cand = [b for b in bs if 150 < b['n'] < 4000 and b['cx'] > w * 0.5]
+        cand = [b for b in bs if pill(b, 250, 5000) and b['cx'] > w * 0.4]
         cand.sort(key=lambda b: (b['cy'], -b['cx']))
         if not cand:
             print('ERR no badge', file=sys.stderr)
