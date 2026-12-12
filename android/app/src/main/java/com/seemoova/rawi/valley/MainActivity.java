@@ -56,12 +56,17 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 Log.i(TAG, "onPageFinished " + url);
+                Log.i(TAG, "view size " + view.getWidth() + "x" + view.getHeight()
+                        + " scale=" + view.getScale() + " density=" + getResources().getDisplayMetrics().density);
                 view.evaluateJavascript(
                         "(function(){try{return JSON.stringify({title:document.title," +
                         "cards:document.querySelectorAll('.card').length," +
                         "openBtns:document.querySelectorAll('.card .openb').length," +
-                        "screens:document.querySelectorAll('.scr').length," +
-                        "bodyH:document.body?document.body.scrollHeight:0," +
+                        "iw:innerWidth,ih:innerHeight,dpr:devicePixelRatio," +
+                        "dw:document.documentElement.clientWidth," +
+                        "sw:screen.width,sh:screen.height," +
+                        "vw:(window.visualViewport?window.visualViewport.width:0)," +
+                        "vh2:(window.visualViewport?window.visualViewport.height:0)," +
                         "ua:navigator.userAgent});}catch(e){return 'probe-error:'+e;}})()",
                         value -> Log.i(TAG, "probe " + value));
             }

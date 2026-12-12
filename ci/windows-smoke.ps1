@@ -7,13 +7,18 @@ Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 public struct Pnt { public int X; public int Y; }
+public struct Rect { public int left; public int top; public int right; public int bottom; }
 public class WinApi {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, int e);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref Pnt p);
-  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, ref Pnt p);
+  [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out Rect p);
+  public static string ClientSize(IntPtr h) {
+    Rect p; GetClientRect(h, out p);
+    return (p.right - p.left) + "x" + (p.bottom - p.top);
+  }
   public static void Click(IntPtr h, int x, int y) {
     Pnt p = new Pnt(); p.X = x; p.Y = y;
     ClientToScreen(h, ref p);
@@ -63,9 +68,7 @@ while ((Get-Date) -lt $deadline) {
 if (-not $proc) { throw 'app window did not appear' }
 
 $h = $proc.MainWindowHandle
-$c = New-Object Pnt
-[WinApi]::GetClientRect($h, [ref]$c) | Out-Null
-Write-Host "client area: $($c.X)x$($c.Y)  title='$($proc.MainWindowTitle)'"
+Write-Host "client area: $([WinApi]::ClientSize($h))  title='$($proc.MainWindowTitle)'"
 
 [WinApi]::ShowWindow($h, 9) | Out-Null
 [WinApi]::SetForegroundWindow($h) | Out-Null
