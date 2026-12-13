@@ -11,7 +11,7 @@ adb shell dumpsys webviewupdate | grep -E "Current WebView package" | head -2 ||
 # launch; turn it off in the test device so the screenshots show the app itself.
 adb shell settings put secure immersive_mode_confirmations confirmed || true
 
-adb install -r android/out/Harb-Al-Riwayat-1.1.0-android.apk
+adb install -r android/out/Harb-Al-Riwayat-1.1.1-android.apk
 adb logcat -c || true
 
 shot() { adb exec-out screencap -p > "shots/$1"; }
@@ -37,6 +37,29 @@ adb shell am start -n com.seemoova.rawi.valley/.MainActivity
 sleep 30
 shot android_1_shelf.png
 python3 ci/measure.py shots/android_1_shelf.png || true
+
+# ---- "اقترح فكرة": open the form, type a real idea, send it, screenshot the result ----
+XYI=$(tap_gold android_1_shelf.png idea) || true
+echo "idea button at: $XYI"
+if [ -n "$XYI" ]; then
+  adb shell input tap $XYI
+  sleep 4
+  shot android_6_idea_form.png
+  adb shell input text "Test%sidea%sfrom%sthe%sCI%sbuild"
+  sleep 1
+  adb shell input keyevent 111 || true
+  sleep 1
+  shot android_7_idea_typed.png
+  XYS=$(tap_gold android_7_idea_typed.png send) || true
+  echo "send button at: $XYS"
+  [ -n "$XYS" ] && adb shell input tap $XYS
+  sleep 3
+  shot android_8_idea_sent.png
+  sleep 6
+  shot android_9_idea_after.png
+  adb shell input tap $(( BW / 12 )) $(( BH * 9 / 10 ))
+  sleep 2
+fi
 
 XY=$(tap_gold android_1_shelf.png open-left) || true
 echo "open button at: $XY"

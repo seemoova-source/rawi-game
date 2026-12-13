@@ -1,10 +1,12 @@
 """Find a gold UI button in a game screenshot and print 'x y' of the one to tap.
 
-usage: find_gold.py <png> <open|open-left|badge>
+usage: find_gold.py <png> <open|open-left|badge|idea|send>
 
 open  -> the "افتح" pill of the first playable book card (rightmost)
 open-left -> the "افتح" pill of the last visible book card (leftmost)
 badge -> the "ابدأ" pill on the first chapter card (top, right side)
+idea  -> the "اقترح فكرة" pill in the shelf top bar (far left, above the cards)
+send  -> the "ابعت الفكرة" pill in the idea form (right of the two buttons)
 """
 import sys
 from PIL import Image
@@ -66,11 +68,27 @@ def main():
     path, mode = sys.argv[1], sys.argv[2]
     bs, w, h = blobs(path)
     if mode in ('open', 'open-left'):
-        cand = [b for b in bs if pill(b, w, 500, 40000, 0.05, 0.22)]
+        cand = [b for b in bs if pill(b, w, 500, 40000, 0.05, 0.22) and b['cy'] > 0.2 * h]
         cand.sort(key=lambda b: -b['cx'] if mode == 'open' else b['cx'])
         if not cand:
             print('ERR no open button', file=sys.stderr)
             sys.exit(2)
+        print(cand[0]['cx'], cand[0]['cy'])
+    elif mode == 'idea':
+        cand = [b for b in bs if pill(b, w, 3000, 60000, 0.02, 0.35)
+                and b['cy'] < 0.18 * h and b['cx'] < 0.45 * w]
+        cand.sort(key=lambda b: b['cx'])
+        if not cand:
+            print('ERR no idea button', file=sys.stderr)
+            sys.exit(4)
+        print(cand[0]['cx'], cand[0]['cy'])
+    elif mode == 'send':
+        cand = [b for b in bs if pill(b, w, 3000, 60000, 0.03, 0.40)
+                and b['cy'] > 0.45 * h and b['cx'] > 0.5 * w]
+        cand.sort(key=lambda b: -b['cx'])
+        if not cand:
+            print('ERR no send button', file=sys.stderr)
+            sys.exit(5)
         print(cand[0]['cx'], cand[0]['cy'])
     else:
         cand = [b for b in bs

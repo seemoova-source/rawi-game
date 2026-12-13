@@ -171,6 +171,30 @@ html,body{margin:0;height:100%;background:#07060b;color:var(--sand);
 /* cast chips */
 .cast{position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 26px 8px;font-size:12px;color:var(--muted)}
 .cast .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--gold2);background:rgba(217,185,120,.06)}
+
+/* ===== اقترح فكرة ===== */
+.ideabtn{position:relative;z-index:4;display:inline-flex;align-items:center;gap:7px;font-size:12px;
+  color:#1a1208;border:1px solid rgba(240,215,156,.9);border-radius:999px;padding:6px 13px;
+  background:linear-gradient(180deg,#f0d79c,#c9a35e);cursor:pointer;font-weight:600;
+  font-family:inherit;white-space:nowrap;margin-inline-start:6px;
+  box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55)}
+.ideabtn:active{transform:scale(.96)}
+.ideabtn .dot{width:6px;height:6px;border-radius:50%;background:#7a2f38}
+.ideabtn .cnt{display:none;font-size:10px;color:#f0d79c;background:#1a1208;border-radius:999px;padding:0 6px;line-height:15px}
+.ideabtn.pending .cnt{display:inline-block}
+#ovIdea .panel{width:min(470px,94vw);text-align:right}
+#ovIdea .lbl{display:block;font-size:11px;color:var(--muted);margin:0 3px 6px}
+#ovIdea input,#ovIdea textarea{width:100%;font-family:inherit;font-size:13px;color:var(--sand);direction:rtl;
+  background:rgba(8,6,14,.72);border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+  margin:0 0 12px;outline:none;user-select:text;-webkit-user-select:text}
+#ovIdea input:focus,#ovIdea textarea:focus{border-color:rgba(240,215,156,.75)}
+#ovIdea input{height:44px}
+#ovIdea textarea{min-height:104px;max-height:180px;resize:none;line-height:1.85}
+#ovIdea .msg{font-size:11.5px;color:var(--gold2);min-height:17px;line-height:1.8;margin-top:4px}
+#ovIdea .msg.err{color:#e8a6a6}
+#ovIdea .btn.solid{background:linear-gradient(180deg,#f0d79c,#c9a35e);color:#1a1208;
+  border-color:rgba(240,215,156,.9);font-weight:600;
+  box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55)}
 </style>
 </head>
 <body>
@@ -182,7 +206,7 @@ html,body{margin:0;height:100%;background:#07060b;color:var(--sand);
     <div class="vign"></div><div class="grain"></div>
     <div class="topbar">
       <div class="brand"><b>حرب الروايات</b><span>مكتبة الحكايات</span></div>
-      <div class="stat"><span>الذهب <i id="gold">0</i></span><span>فصول <i id="cleared">0</i></span></div>
+      <div class="stat"><span>الذهب <i id="gold">0</i></span><span>فصول <i id="cleared">0</i></span><button class="ideabtn" id="ideaBtn" type="button" aria-label="اقترح فكرة"><span class="dot"></span>اقترح فكرة<span class="cnt" id="ideaCnt">0</span></button></div>
     </div>
     <div class="hrow">
       <div class="h1">اختر رواية. كل فصل عالمه الخاص، وفي آخره وحش يحرسه.</div>
@@ -191,6 +215,17 @@ html,body{margin:0;height:100%;background:#07060b;color:var(--sand);
     <div class="shelfwrap">
       <div class="shelf" id="shelf"></div>
     </div>
+
+    <div class="ov" id="ovIdea"><div class="panel">
+      <h2>اقترح فكرة</h2>
+      <p>فكرة جديدة للعبة، أو تعديل على رواية؟ اكتبها وهتوصل لصاحب اللعبة.</p>
+      <label class="lbl" for="ideaName">اسمك (اختياري)</label>
+      <input id="ideaName" type="text" maxlength="60" autocomplete="off" placeholder="اكتب اسمك لو حبيت">
+      <label class="lbl" for="ideaText">الفكرة</label>
+      <textarea id="ideaText" maxlength="1200" placeholder="اكتب فكرتك هنا…"></textarea>
+      <div class="row"><div class="btn solid" id="ideaSend">ابعت الفكرة</div><div class="btn ghost" id="ideaClose">إلغاء</div></div>
+      <div class="msg" id="ideaMsg"></div>
+    </div></div>
   </section>
 
   <!-- chapters -->
@@ -896,6 +931,136 @@ function frame(now) {
   if (m) { const nv = NOVELS.find(n => n.id === m[1]); const ch = nv && nv.chapters.find(c => c.n === +m[2]); if (nv && ch) startStage(nv, ch); }
   const ld = $('#load'); ld.classList.add('off'); setTimeout(() => { ld.style.display = 'none'; }, 700);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+})();
+</script>
+<script>
+/* ================= اقترح فكرة: فورم + طابور إرسال بيشتغل لما النت يرجع ================= */
+(function () {
+  var QK = 'rawi_ideas_v1';
+  var EP = 'https://api.web3forms.com/submit';
+  var AK = 'b2d4496b-895c-4de0-b7c0-6150181912a1';
+  var GAME = 'حرب الروايات';
+  var btn = null, cnt = null, ov = null, nameEl = null, textEl = null, msgEl = null;
+  var sending = false;
+
+  function readQ() {
+    try { var q = JSON.parse(localStorage.getItem(QK) || '[]');
+      return Object.prototype.toString.call(q) === '[object Array]' ? q : []; } catch (e) { return []; }
+  }
+  function writeQ(q) { try { localStorage.setItem(QK, JSON.stringify(q)); } catch (e) {} }
+  function byId(id) { return document.getElementById(id); }
+  function setMsg(t, bad) { if (msgEl) { msgEl.textContent = t || ''; msgEl.className = 'msg' + (bad ? ' err' : ''); } }
+  function paint() {
+    var q = readQ();
+    if (!btn) return;
+    if (q.length) { btn.classList.add('pending'); if (cnt) cnt.textContent = q.length; }
+    else { btn.classList.remove('pending'); if (cnt) cnt.textContent = '0'; }
+  }
+  function online() { try { return navigator.onLine !== false; } catch (e) { return true; } }
+  function backoff(it) { return Math.min(300000, 20000 * Math.pow(2, Math.min(it.tries || 0, 4))); }
+
+  function flush() {
+    if (sending) return;
+    var q = readQ();
+    if (!q.length) { paint(); return; }
+    var now = Date.now(), item = null;
+    for (var i = 0; i < q.length; i++) { if (!q[i].next || q[i].next <= now) { item = q[i]; break; } }
+    if (!item || !online()) { paint(); return; }
+    sending = true;
+    var payload = {
+      access_key: AK,
+      subject: 'فكرة جديدة — ' + GAME,
+      from_name: GAME + ' · اقترح فكرة',
+      game: GAME,
+      name: item.name || 'بدون اسم',
+      idea: item.idea,
+      sent_local_time: item.ts
+    };
+    function done(ok) {
+      sending = false;
+      var cur = readQ(), left = [];
+      for (var j = 0; j < cur.length; j++) {
+        if (cur[j].id === item.id) {
+          if (!ok) { cur[j].tries = (cur[j].tries || 0) + 1; cur[j].next = Date.now() + backoff(cur[j]); left.push(cur[j]); }
+        } else left.push(cur[j]);
+      }
+      writeQ(left); paint();
+      if (ok) {
+        if (!left.length && ov && ov.classList.contains('on')) {
+          setMsg('وصلت الفكرة، شكرًا لك!');
+          var cb = byId('ideaClose'); if (cb) cb.textContent = 'تمام';
+        }
+        if (left.length) setTimeout(flush, 900);
+      } else if (ov && ov.classList.contains('on')) {
+        setMsg('الفكرة محفوظة جوه التطبيق، وهتتبعت لوحدها أول ما النت يرجع.', true);
+      }
+    }
+    try {
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var tmo = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) {} } }, 20000);
+      fetch(EP, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: ctl ? ctl.signal : undefined
+      }).then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) { clearTimeout(tmo); done(!!(j && j.success)); })
+        .catch(function () { clearTimeout(tmo); done(false); });
+    } catch (e) { done(false); }
+  }
+
+  function enqueue(name, idea) {
+    var q = readQ();
+    q.push({ id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      ts: new Date().toISOString(), name: name, idea: idea, tries: 0, next: 0 });
+    writeQ(q); paint();
+  }
+  function openForm() {
+    if (!ov) return;
+    var cb0 = byId('ideaClose'); if (cb0) cb0.textContent = 'إلغاء';
+    if (textEl) textEl.value = '';
+    if (nameEl) nameEl.value = '';
+    ov.classList.add('on');
+    if (textEl) { try { textEl.focus(); } catch (e) {} }
+    var q = readQ();
+    setMsg(q.length ? ('عندك ' + q.length + ' فكرة لسه ما اتبعتتش، هتتبعت لوحدها أول ما النت يرجع.') : '');
+    flush();
+  }
+  function submitForm() {
+    var idea = ((textEl && textEl.value) || '').replace(/\s+/g, ' ').trim();
+    var name = ((nameEl && nameEl.value) || '').replace(/\s+/g, ' ').trim();
+    if (idea.length < 3) { setMsg('اكتب الفكرة الأول.', true); if (textEl) textEl.focus(); return; }
+    enqueue(name, idea.slice(0, 1200));
+    if (textEl) textEl.value = '';
+    if (nameEl) nameEl.value = '';
+    if (!online()) { setMsg('الفكرة اتحفظت جوه التطبيق، وهتتبعت لوحدها أول ما النت يرجع.'); return; }
+    setMsg('بيتبعت…');
+    flush();
+    setTimeout(function () {
+      var q = readQ();
+      if (!q.length) { setMsg('وصلت الفكرة، شكرًا لك!'); var cb2 = byId('ideaClose'); if (cb2) cb2.textContent = 'تمام'; }
+      else if (!online()) setMsg('الفكرة اتحفظت جوه التطبيق، وهتتبعت لوحدها أول ما النت يرجع.');
+      else setMsg('الفكرة اتحفظت، وبنحاول نبعت… لو النت قطع هتتبعت لوحدها أول ما يرجع.');
+    }, 1400);
+  }
+
+  function init() {
+    btn = byId('ideaBtn'); cnt = byId('ideaCnt'); ov = byId('ovIdea');
+    nameEl = byId('ideaName'); textEl = byId('ideaText'); msgEl = byId('ideaMsg');
+    if (btn) btn.addEventListener('click', openForm);
+    var c = byId('ideaClose'); if (c) c.addEventListener('click', function () { ov.classList.remove('on'); });
+    var sn = byId('ideaSend'); if (sn) sn.addEventListener('click', submitForm);
+    if (ov) ov.addEventListener('click', function (e) { if (e.target === ov) ov.classList.remove('on'); });
+    paint(); flush();
+    setInterval(flush, 25000);
+    window.addEventListener('online', function () {
+      if (ov && ov.classList.contains('on')) setMsg('النت رجع، بنبعت…');
+      flush();
+    });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) flush(); });
+    if (/idea/.test(location.hash || '')) openForm();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
