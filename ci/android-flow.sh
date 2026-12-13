@@ -29,6 +29,10 @@ tap_gold() {
   return 1
 }
 
+WM=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
+BW=${WM%x*}; BH=${WM#*x}
+DENS=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | head -1)
+
 adb shell am start -n com.seemoova.rawi.valley/.MainActivity
 sleep 30
 shot android_1_shelf.png
@@ -48,9 +52,14 @@ sleep 6
 shot android_3_stage.png
 python3 ci/measure.py shots/android_3_stage.png || true
 
-WM=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
-BW=${WM%x*}; BH=${WM#*x}
-DENS=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | head -1)
+# the rest of the shelf: swipe across it so every novel's «افتح» is on record
+adb shell input swipe $((BW / 5)) $((BH / 2)) $((BW * 4 / 5)) $((BH / 2)) 400 || true
+sleep 3
+shot android_1b_shelf_scrolled.png
+adb shell input swipe $((BW / 5)) $((BH / 2)) $((BW * 4 / 5)) $((BH / 2)) 400 || true
+sleep 3
+shot android_1c_shelf_end.png
+
 SP=$(( 88 * DENS / 160 ))
 BY=$(( BH * 897 / 1000 ))
 echo "screen ${BW}x${BH} density $DENS spacing $SP button row y $BY"
