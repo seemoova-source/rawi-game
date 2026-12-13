@@ -92,6 +92,33 @@ if [ -n "$XYI" ]; then
   shot android_9b_back_on_shelf.png
 fi
 
+# ---- offline queue: with the network off the idea must be kept and sent by itself when it returns ----
+adb shell cmd connectivity airplane-mode enable || adb shell svc wifi disable || true
+sleep 4
+XYI2=$(tap_gold android_1_shelf.png idea) || true
+echo "offline idea button at: $XYI2"
+if [ -n "$XYI2" ]; then
+  adb shell input tap $XYI2
+  sleep 4
+  adb shell input text "Offline%sidea%skept%suntil%snet"
+  sleep 1
+  adb shell input keyevent 111 || true
+  sleep 1
+  shot android_10_idea_offline_typed.png
+  XYS2=$(tap_gold android_10_idea_offline_typed.png send) || true
+  echo "offline send button at: $XYS2"
+  [ -n "$XYS2" ] && adb shell input tap $XYS2
+  sleep 3
+  shot android_11_idea_offline_queued.png
+  adb shell input tap $(( BH * 7 / 8 )) $(( BW / 12 ))
+  sleep 2
+  shot android_11b_offline_shelf_badge.png
+  adb shell cmd connectivity airplane-mode disable || adb shell svc wifi enable || true
+  echo "network back on, waiting for the queue to flush by itself"
+  sleep 45
+  shot android_12_idea_queue_flushed.png
+fi
+
 XY=$(tap_gold android_1_shelf.png open-left) || true
 echo "open button at: $XY"
 [ -n "$XY" ] && adb shell input tap $XY
