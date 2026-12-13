@@ -33,9 +33,37 @@ WM=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
 BW=${WM%x*}; BH=${WM#*x}
 DENS=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | head -1)
 
+# The emulator's GPU occasionally comes up with a dead color buffer and screencap
+# returns a blank frame for the whole run. Wait for a real frame, restart the app
+# once, and as a last resort reboot the device.
+wait_screen() {
+  local name="$1" tries="${2:-12}" i
+  for i in $(seq 1 "$tries"); do
+    shot "$name"
+    if ! python3 ci/measure.py "shots/$name" 2>/dev/null | grep -q blank; then return 0; fi
+    echo "frame $i blank, waiting"
+    sleep 5
+  done
+  return 1
+}
+
 adb shell am start -n com.seemoova.rawi.valley/.MainActivity
-sleep 30
-shot android_1_shelf.png
+sleep 12
+if ! wait_screen android_1_shelf.png 10; then
+  echo "still blank: restarting the app"
+  adb shell am force-stop com.seemoova.rawi.valley || true
+  sleep 3
+  adb shell am start -n com.seemoova.rawi.valley/.MainActivity
+  if ! wait_screen android_1_shelf.png 10; then
+    echo "still blank: rebooting the emulator"
+    adb reboot || true
+    adb wait-for-device || true
+    sleep 25
+    adb shell settings put secure immersive_mode_confirmations confirmed || true
+    adb shell am start -n com.seemoova.rawi.valley/.MainActivity
+    wait_screen android_1_shelf.png 12 || true
+  fi
+fi
 python3 ci/measure.py shots/android_1_shelf.png || true
 
 # ---- "اقترح فكرة": open the form, type a real idea, send it, screenshot the result ----
