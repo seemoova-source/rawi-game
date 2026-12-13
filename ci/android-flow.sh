@@ -38,7 +38,7 @@ sleep 30
 shot android_1_shelf.png
 python3 ci/measure.py shots/android_1_shelf.png || true
 
-XY=$(tap_gold android_1_shelf.png open) || true
+XY=$(tap_gold android_1_shelf.png open-left) || true
 echo "open button at: $XY"
 [ -n "$XY" ] && adb shell input tap $XY
 sleep 5
@@ -52,13 +52,13 @@ sleep 6
 shot android_3_stage.png
 python3 ci/measure.py shots/android_3_stage.png || true
 
-# the rest of the shelf: swipe across it so every novel's «افتح» is on record
-adb shell input swipe $((BW / 5)) $((BH / 2)) $((BW * 4 / 5)) $((BH / 2)) 400 || true
-sleep 3
+# the rest of the shelf: its nav buttons page it, so every novel is on record
+for i in 1 2; do adb shell input tap 142 145; sleep 2; done
 shot android_1b_shelf_scrolled.png
-adb shell input swipe $((BW / 5)) $((BH / 2)) $((BW * 4 / 5)) $((BH / 2)) 400 || true
-sleep 3
+for i in 1 2; do adb shell input tap 142 145; sleep 2; done
 shot android_1c_shelf_end.png
+for i in 1 2 3 4; do adb shell input tap 55 145; sleep 1; done
+sleep 2
 
 SP=$(( 88 * DENS / 160 ))
 BY=$(( BH * 897 / 1000 ))
@@ -80,25 +80,6 @@ adb shell input keyevent 33
 sleep 3
 shot android_5_fight_later.png
 python3 ci/measure.py shots/android_5_fight_later.png || true
-
-# ---- second world: the leftmost card visible on the shelf (a newer world) ----
-adb shell am force-stop com.seemoova.rawi.valley || true
-sleep 2
-adb shell am start -n com.seemoova.rawi.valley/.MainActivity
-sleep 20
-shot android_6_shelf_again.png
-XY3=$(tap_gold android_6_shelf_again.png open-left) || true
-echo "leftmost open button at: $XY3"
-[ -n "$XY3" ] && adb shell input tap $XY3
-sleep 5
-shot android_7_newworld_chapters.png
-python3 ci/measure.py shots/android_7_newworld_chapters.png || true
-XY4=$(tap_gold android_7_newworld_chapters.png badge) || true
-echo "start badge at: $XY4"
-[ -n "$XY4" ] && adb shell input tap $XY4
-sleep 7
-shot android_8_newworld_stage.png
-python3 ci/measure.py shots/android_8_newworld_stage.png || true
 
 echo "--- webview log ---"
 adb logcat -d | grep -iE "chromium|console|Uncaught" | tail -40 || true
