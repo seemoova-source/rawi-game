@@ -14,23 +14,38 @@ adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb install -r android/out/Harb-Al-Riwayat-1.1.0-android.apk
 adb logcat -c || true
 
+shot() { adb exec-out screencap -p > "shots/$1"; }
+
+# tap_gold <png> <mode>: retakes the screenshot until the gold target is found (the
+# shelf needs a few seconds to decode the inlined images), then prints "x y".
+tap_gold() {
+  local png="$1" mode="$2" i xy
+  for i in 1 2 3 4 5; do
+    xy=$(python3 ci/find_gold.py "shots/$png" "$mode" 2>/dev/null) || xy=""
+    if [ -n "$xy" ]; then echo "$xy"; return 0; fi
+    sleep 6
+    shot "$png"
+  done
+  return 1
+}
+
 adb shell am start -n com.seemoova.rawi.valley/.MainActivity
-sleep 35
-adb exec-out screencap -p > shots/android_1_shelf.png
+sleep 30
+shot android_1_shelf.png
 python3 ci/measure.py shots/android_1_shelf.png || true
 
-XY=$(python3 ci/find_gold.py shots/android_1_shelf.png open)
+XY=$(tap_gold android_1_shelf.png open) || true
 echo "open button at: $XY"
-adb shell input tap $XY
+[ -n "$XY" ] && adb shell input tap $XY
 sleep 5
-adb exec-out screencap -p > shots/android_2_chapters.png
+shot android_2_chapters.png
 python3 ci/measure.py shots/android_2_chapters.png || true
 
-XY2=$(python3 ci/find_gold.py shots/android_2_chapters.png badge)
+XY2=$(tap_gold android_2_chapters.png badge) || true
 echo "start badge at: $XY2"
-adb shell input tap $XY2
+[ -n "$XY2" ] && adb shell input tap $XY2
 sleep 6
-adb exec-out screencap -p > shots/android_3_stage.png
+shot android_3_stage.png
 python3 ci/measure.py shots/android_3_stage.png || true
 
 WM=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
@@ -47,36 +62,34 @@ adb shell input tap $((BW / 2)) $BY
 sleep 1
 adb shell input tap $((BW / 2 + SP)) $BY
 sleep 2
-adb exec-out screencap -p > shots/android_4_fight.png
+shot android_4_fight.png
 
 # keyboard attack + skill
 adb shell input keyevent 62
 sleep 1
 adb shell input keyevent 33
 sleep 3
-adb exec-out screencap -p > shots/android_5_fight_later.png
+shot android_5_fight_later.png
 python3 ci/measure.py shots/android_5_fight_later.png || true
 
-# ---- second world: the leftmost card on the shelf is «مملكة ما وراء الزمن» ----
+# ---- second world: the leftmost card visible on the shelf (a newer world) ----
 adb shell am force-stop com.seemoova.rawi.valley || true
 sleep 2
 adb shell am start -n com.seemoova.rawi.valley/.MainActivity
-sleep 14
-adb exec-out screencap -p > shots/android_6_shelf_again.png
-XY3=$(python3 ci/find_gold.py shots/android_6_shelf_again.png open-left)
+sleep 20
+shot android_6_shelf_again.png
+XY3=$(tap_gold android_6_shelf_again.png open-left) || true
 echo "leftmost open button at: $XY3"
-adb shell input tap $XY3
+[ -n "$XY3" ] && adb shell input tap $XY3
 sleep 5
-adb exec-out screencap -p > shots/android_7_newworld_chapters.png
+shot android_7_newworld_chapters.png
 python3 ci/measure.py shots/android_7_newworld_chapters.png || true
-XY4=$(python3 ci/find_gold.py shots/android_7_newworld_chapters.png badge)
+XY4=$(tap_gold android_7_newworld_chapters.png badge) || true
 echo "start badge at: $XY4"
-adb shell input tap $XY4
+[ -n "$XY4" ] && adb shell input tap $XY4
 sleep 7
-adb exec-out screencap -p > shots/android_8_newworld_stage.png
+shot android_8_newworld_stage.png
 python3 ci/measure.py shots/android_8_newworld_stage.png || true
 
 echo "--- webview log ---"
-adb logcat -d -s RAWIWEB:V | grep -E "view size|probe|console" | tail -20 || true
-echo "--- resumed activity ---"
-adb shell dumpsys activity activities | grep -i "mResumedActivity" | head -3 || true
+adb logcat -d | grep -iE "chromium|console|Uncaught" | tail -40 || true

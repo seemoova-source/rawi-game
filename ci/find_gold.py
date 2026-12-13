@@ -75,7 +75,7 @@ def main():
     else:
         cand = [b for b in bs
                 if pill(b, w, 200, 9000, 0.015, 0.09)
-                and b['cx'] > w * 0.45 and 0.08 * h < b['cy'] < 0.6 * h]
+                and b['cx'] > w * 0.45 and 0.25 * h < b['cy'] < 0.85 * h]
         cand.sort(key=lambda b: (b['cy'], -b['cx']))
         if not cand:
             print('ERR no badge', file=sys.stderr)
