@@ -53,6 +53,12 @@ def blobs(path, step=2, min_area=200):
     return out, w, h
 
 
+def filled(b):
+    """A solid gold button, not just a gold border ring (a focused input's outline)."""
+    box = max(1, (b['x1'] - b['x0']) * (b['y1'] - b['y0']))
+    return b['area'] >= 0.45 * box
+
+
 def pill(b, w, min_area, max_area, min_frac, max_frac):
     """A gold pill: wide relative to its height, and not spanning the whole row."""
     if not (min_area <= b['area'] <= max_area):
@@ -75,7 +81,7 @@ def main():
             sys.exit(2)
         print(cand[0]['cx'], cand[0]['cy'])
     elif mode == 'idea':
-        cand = [b for b in bs if pill(b, w, 3000, 60000, 0.02, 0.35)
+        cand = [b for b in bs if pill(b, w, 1200, 60000, 0.02, 0.35) and filled(b)
                 and b['cy'] < 0.18 * h and b['cx'] < 0.45 * w]
         cand.sort(key=lambda b: b['cx'])
         if not cand:
@@ -83,7 +89,7 @@ def main():
             sys.exit(4)
         print(cand[0]['cx'], cand[0]['cy'])
     elif mode == 'send':
-        cand = [b for b in bs if pill(b, w, 3000, 60000, 0.03, 0.40)
+        cand = [b for b in bs if pill(b, w, 1500, 60000, 0.03, 0.40) and filled(b)
                 and b['cy'] > 0.45 * h and b['cx'] > 0.5 * w]
         cand.sort(key=lambda b: -b['cx'])
         if not cand:
