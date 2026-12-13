@@ -85,8 +85,11 @@ if [ -n "$XYI" ]; then
   shot android_8_idea_sent.png
   sleep 6
   shot android_9_idea_after.png
-  adb shell input tap $(( BW / 12 )) $(( BH * 9 / 10 ))
+  # tap the backdrop outside the panel to close it (input tap uses the rotated,
+  # landscape coordinate space, so the width and height swap)
+  adb shell input tap $(( BH * 7 / 8 )) $(( BW / 12 ))
   sleep 2
+  shot android_9b_back_on_shelf.png
 fi
 
 XY=$(tap_gold android_1_shelf.png open-left) || true
