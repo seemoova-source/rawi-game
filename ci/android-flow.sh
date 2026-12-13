@@ -57,6 +57,25 @@ sleep 3
 adb exec-out screencap -p > shots/android_5_fight_later.png
 python3 ci/measure.py shots/android_5_fight_later.png || true
 
+# ---- second world: the leftmost card on the shelf is «مملكة ما وراء الزمن» ----
+adb shell am force-stop com.seemoova.rawi.valley || true
+sleep 2
+adb shell am start -n com.seemoova.rawi.valley/.MainActivity
+sleep 14
+adb exec-out screencap -p > shots/android_6_shelf_again.png
+XY3=$(python3 ci/find_gold.py shots/android_6_shelf_again.png open-left)
+echo "leftmost open button at: $XY3"
+adb shell input tap $XY3
+sleep 5
+adb exec-out screencap -p > shots/android_7_newworld_chapters.png
+python3 ci/measure.py shots/android_7_newworld_chapters.png || true
+XY4=$(python3 ci/find_gold.py shots/android_7_newworld_chapters.png badge)
+echo "start badge at: $XY4"
+adb shell input tap $XY4
+sleep 7
+adb exec-out screencap -p > shots/android_8_newworld_stage.png
+python3 ci/measure.py shots/android_8_newworld_stage.png || true
+
 echo "--- webview log ---"
 adb logcat -d -s RAWIWEB:V | grep -E "view size|probe|console" | tail -20 || true
 echo "--- resumed activity ---"
