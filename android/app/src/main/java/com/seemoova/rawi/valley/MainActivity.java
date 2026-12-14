@@ -119,7 +119,26 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
-            web.loadUrl("file:///android_asset/index.html");
+            web.loadUrl(gameUrl(getIntent()));
+        }
+    }
+
+    /** The page URL, with an optional in-app route from the launch intent
+     *  (adb: am start -n ... --es rawihash "play=wadi&1"). Used by the automated
+     *  screenshot run to open one novel straight from its first chapter. */
+    private String gameUrl(android.content.Intent intent) {
+        String hash = intent != null ? intent.getStringExtra("rawihash") : null;
+        if (hash == null || hash.length() == 0) return "file:///android_asset/index.html";
+        return "file:///android_asset/index.html#" + hash;
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String hash = intent != null ? intent.getStringExtra("rawihash") : null;
+        if (hash != null && hash.length() > 0) {
+            web.loadUrl("file:///android_asset/index.html#" + hash);
         }
     }
 

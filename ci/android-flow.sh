@@ -162,5 +162,14 @@ sleep 3
 shot android_5_fight_later.png
 python3 ci/measure.py shots/android_5_fight_later.png || true
 
+# ---- every novel: open its first chapter straight from the launch intent and screenshot the world ----
+for nid in wadi man qalam athir mamlaka ughniya samt samtk qatil ahd noah; do
+  adb shell am force-stop com.seemoova.rawi.valley || true
+  sleep 1
+  adb shell am start -n com.seemoova.rawi.valley/.MainActivity --es rawihash "play=${nid}&1" >/dev/null 2>&1
+  sleep 9
+  shot "android_world_${nid}.png"
+done
+
 echo "--- webview log ---"
 adb logcat -d | grep -iE "chromium|console|Uncaught" | tail -40 || true
