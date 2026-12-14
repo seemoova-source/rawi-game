@@ -166,8 +166,10 @@ python3 ci/measure.py shots/android_5_fight_later.png || true
 for nid in wadi man qalam athir mamlaka ughniya samt samtk qatil ahd noah; do
   adb shell am force-stop com.seemoova.rawi.valley || true
   sleep 1
-  adb shell am start -n com.seemoova.rawi.valley/.MainActivity --es rawihash "play=${nid}&1" >/dev/null 2>&1
-  sleep 9
+  # the route is quoted inside the device shell so the & stays part of the extra
+  adb shell "am start -n com.seemoova.rawi.valley/.MainActivity --es rawihash 'play=${nid}&1'" >/dev/null 2>&1
+  wait_screen "android_world_${nid}.png" 8 || true
+  sleep 2
   shot "android_world_${nid}.png"
 done
 
