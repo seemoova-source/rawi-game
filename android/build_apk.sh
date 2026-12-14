@@ -33,8 +33,8 @@ echo "asset size: $(stat -c%s "$ROOT/assets/index.html") bytes"
   --java "$ROOT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 6 \
-  --version-name 1.1.1 \
+  --version-code 7 \
+  --version-name 1.2.0 \
   "$OUT/res.zip"
 
 javac -encoding UTF-8 -source 11 -target 11 -nowarn \
@@ -50,9 +50,9 @@ javac -encoding UTF-8 -source 11 -target 11 -nowarn \
 "$BT/zipalign" -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign \
   --ks "$KEYSTORE_PATH" --ks-pass "pass:$KS_PASS" --ks-key-alias "$KS_ALIAS" --key-pass "pass:$KS_PASS" \
-  --out "$OUT/Harb-Al-Riwayat-1.1.1-android.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --print-certs "$OUT/Harb-Al-Riwayat-1.1.1-android.apk"
+  --out "$OUT/Harb-Al-Riwayat-1.2.0-android.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --print-certs "$OUT/Harb-Al-Riwayat-1.2.0-android.apk"
 
-"$BT/aapt2" dump badging "$OUT/Harb-Al-Riwayat-1.1.1-android.apk" | head -8
-unzip -l "$OUT/Harb-Al-Riwayat-1.1.1-android.apk" | grep -E "index.html|classes.dex|AndroidManifest" || true
-echo "APK bytes: $(stat -c%s "$OUT/Harb-Al-Riwayat-1.1.1-android.apk")"
+"$BT/aapt2" dump badging "$OUT/Harb-Al-Riwayat-1.2.0-android.apk" | head -8
+unzip -l "$OUT/Harb-Al-Riwayat-1.2.0-android.apk" | grep -E "index.html|classes.dex|AndroidManifest" || true
+echo "APK bytes: $(stat -c%s "$OUT/Harb-Al-Riwayat-1.2.0-android.apk")"
